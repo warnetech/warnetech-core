@@ -71,3 +71,12 @@ class RecallBody(BaseModel):
 class ContextBody(RecallBody):
     max_tokens: int = 2000
     include_scores: bool = False
+
+
+class AGIRunBody(BaseModel):
+    goal: str
+    context: str = ""
+    success_criteria: list[str] = Field(default_factory=list)
+    model: str = "chat.default"
+    project: str = "default"
+    max_cycles: int = 20

@@ -16,7 +16,7 @@ import sys
 from collections.abc import Mapping
 from typing import Any
 
-from .cli_core import Command, CommandGroup, Param
+from .cli_core import Command, CommandGroup, Param, report_config_errors
 from .errors import ConfigError
 from .providers.ollama import ollama_base_url, parse_nodes
 from .runtime import OllamaCLI, Resources, probe_resources, recommend_model
@@ -104,17 +104,23 @@ def handle_recommend(values: Mapping[str, Any]) -> int:
 
 
 group.register(Command("status", "host resources and Ollama reachability", handle_status))
-group.register(Command("models", "installed models and whether they fit", handle_models))
-group.register(Command("loaded", "models currently loaded in memory", handle_loaded))
+group.register(
+    Command("models", "installed models and whether they fit", report_config_errors(handle_models))
+)
+group.register(
+    Command("loaded", "models currently loaded in memory", report_config_errors(handle_loaded))
+)
 group.register(
     Command(
         "pull",
         "download a model",
-        handle_pull,
+        report_config_errors(handle_pull),
         (Param("model", help="model name, e.g. llama3.1:8b"),),
     )
 )
-group.register(Command("recommend", "largest installed model that fits", handle_recommend))
+group.register(
+    Command("recommend", "largest installed model that fits", report_config_errors(handle_recommend))
+)
 
 
 def _catalogue_path() -> str:
@@ -152,12 +158,18 @@ def handle_install(values: Mapping[str, Any]) -> int:
     return 0
 
 
-group.register(Command("plan", "local models: role, size and whether each fits", handle_plan))
+group.register(
+    Command(
+        "plan",
+        "local models: role, size and whether each fits",
+        report_config_errors(handle_plan),
+    )
+)
 group.register(
     Command(
         "install",
         "install a local model by role (general, instruction, summarise) or raw tag",
-        handle_install,
+        report_config_errors(handle_install),
         (Param("target", help="role name or Ollama tag"),),
     )
 )

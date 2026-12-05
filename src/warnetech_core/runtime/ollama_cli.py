@@ -78,9 +78,15 @@ def parse_ollama_ps(output: str) -> list[str]:
 
 
 def _default_runner(argv: list[str], timeout: float) -> str:
-    completed = subprocess.run(  # noqa: S603 - argv is built from fixed verbs
-        argv, capture_output=True, text=True, timeout=timeout, check=True
-    )
+    try:
+        completed = subprocess.run(  # noqa: S603 - argv is built from fixed verbs
+            argv, capture_output=True, text=True, timeout=timeout, check=True
+        )
+    except subprocess.CalledProcessError as exc:
+        detail = (exc.stderr or exc.stdout or "").strip() or f"exit status {exc.returncode}"
+        raise ConfigError(f"ollama command failed: {detail}") from exc
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        raise ConfigError(f"ollama command failed: {exc}") from exc
     return completed.stdout
 
 
