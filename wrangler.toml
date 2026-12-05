@@ -1,0 +1,8 @@
+name = "warnetech-core"
+main = "cloudflare/worker/index.js"
+compatibility_date = "2026-05-01"
+workers_dev = true
+
+[vars]
+# Set to your self-hosted warnetech-core service URL, e.g. https://core.example.com
+# UPSTREAM_URL = "https://your-origin.example.com"
