@@ -22,7 +22,10 @@ async def run_goal(
     workspace: str | Path = ".",
 ) -> OrchestratorResult:
     """Run one goal through the integrated AGI stack."""
+    from .model_select import pick_available_model
+
     goal_obj = Goal(description=goal) if isinstance(goal, str) else goal
+    model = pick_available_model(gateway, model)
     registry = build_default_tool_registry(
         gateway=gateway, memory=memory, project=project, workspace=workspace
     )

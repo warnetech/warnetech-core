@@ -40,7 +40,8 @@ def _gateway(texts):
     return AIGateway({"scripted": ScriptedProvider(texts)}, registry=reg)
 
 
-def test_toolkit_registers_core_tools(tmp_path: Path):
+def test_toolkit_registers_core_tools(tmp_path: Path = Path("/tmp/opencode/agi-ws")):
+    tmp_path.mkdir(parents=True, exist_ok=True)
     gw = _gateway([])
     mem = MemoryService(gw, InMemoryContextStore())
     reg = build_default_tool_registry(gateway=gw, memory=mem, project="p", workspace=tmp_path)
@@ -56,7 +57,8 @@ def test_toolkit_registers_core_tools(tmp_path: Path):
     assert "run_code" not in names
 
 
-def test_orchestrator_runs_offline_script(tmp_path: Path):
+def test_orchestrator_runs_offline_script(tmp_path: Path = Path("/tmp/opencode/agi-ws2")):
+    tmp_path.mkdir(parents=True, exist_ok=True)
     planner_json = '[{"title":"Say hi","description":"reply","depends_on":[]}]'
     reason_json = '{"step":1,"thought":"answer","confidence":0.9}\n{"conclusion":"hello","confidence":0.9}'
     reflect_json = '{"critiques":[],"overall_quality":0.9,"should_retry":false,"revised_output":"hello"}'
@@ -67,3 +69,9 @@ def test_orchestrator_runs_offline_script(tmp_path: Path):
     result = asyncio.run(orch.run(Goal(description="Say hi")))
     assert result.success is True
     assert result.plan.is_complete()
+
+
+if __name__ == "__main__":
+    test_toolkit_registers_core_tools()
+    test_orchestrator_runs_offline_script()
+    print("ok")

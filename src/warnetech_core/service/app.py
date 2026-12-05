@@ -369,15 +369,19 @@ async def agi_run(
     memory: MemoryService = Depends(get_memory),
 ) -> dict[str, Any]:
     from ..agi import Goal, run_goal
+    from ..agi.model_select import pick_available_model
 
     goal = Goal(description=body.goal, context=body.context, success_criteria=body.success_criteria)
+    model = pick_available_model(gateway, body.model)
     result = await run_goal(
         gateway,
         memory,
         goal,
         project=body.project,
-        model=body.model,
+        model=model,
         max_cycles=body.max_cycles,
         workspace=".",
     )
-    return result.model_dump()
+    data = result.model_dump()
+    data["model_used"] = model
+    return data

@@ -138,6 +138,15 @@ def cmd_ask(args: argparse.Namespace) -> int:
     async def run() -> int:
         gateway, memory = build(project=args.project)
         try:
+            model = args.model
+            try:
+                spec = gateway.registry.resolve(model)
+                if spec.provider not in gateway.providers:
+                    from .agi.model_select import pick_available_model
+                    model = pick_available_model(gateway, model)
+            except Exception:
+                from .agi.model_select import pick_available_model
+                model = pick_available_model(gateway, model)
             context_text = ""
             if args.with_memory:
                 result = await memory.get_context(args.project, args.question)
@@ -149,7 +158,7 @@ def cmd_ask(args: argparse.Namespace) -> int:
                 if context_text
                 else args.question
             )
-            response = await gateway.complete(args.model, prompt, project=args.project)
+            response = await gateway.complete(model, prompt, project=args.project)
             print(response.text)
             print(
                 f"\n-- {response.model_alias} via {response.provider} | "
@@ -185,8 +194,17 @@ def cmd_chat(args: argparse.Namespace) -> int:
     async def run() -> int:
         gateway, memory = build(project=args.project)
         try:
+            model = args.model
+            try:
+                spec = gateway.registry.resolve(model)
+                if spec.provider not in gateway.providers:
+                    from .agi.model_select import pick_available_model
+                    model = pick_available_model(gateway, model)
+            except Exception:
+                from .agi.model_select import pick_available_model
+                model = pick_available_model(gateway, model)
             session = ChatSession(
-                gateway, memory, project=args.project, model=args.model, save=not args.no_save
+                gateway, memory, project=args.project, model=model, save=not args.no_save
             )
             from .delegation import DelegationRunner, load_agents
 
