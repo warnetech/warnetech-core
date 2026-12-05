@@ -86,16 +86,21 @@ class AIGateway:
 
     @classmethod
     def offline(cls, **kwargs: Any) -> AIGateway:
-        """Gateway wired to the deterministic echo provider only.
+        """Gateway wired to deterministic local providers only.
 
-        Lets a project run its full code path — prompts, memory, accounting —
-        with no API keys at all.
+        Registers echo and heuristic so offline aliases and the no-key
+        ``local.heuristic`` model both work without any API keys.
         """
         from .providers.echo import EchoProvider
+        from .providers.heuristic import HeuristicProvider
 
         registry = kwargs.pop("registry", None) or ModelRegistry.default()
         registry.use_offline_models()
-        return cls({"echo": EchoProvider()}, registry=registry, **kwargs)
+        return cls(
+            {"echo": EchoProvider(), "heuristic": HeuristicProvider()},
+            registry=registry,
+            **kwargs,
+        )
 
     @classmethod
     def from_env(cls, **kwargs: Any) -> AIGateway:
