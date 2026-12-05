@@ -12,6 +12,13 @@ import argparse
 import asyncio
 import logging
 import sys
+from pathlib import Path
+
+# Allow running from a source checkout without installation (common in proot Debian).
+_ROOT = Path(__file__).resolve().parents[1]
+_SRC = _ROOT / "src"
+if _SRC.is_dir() and str(_SRC) not in sys.path:
+    sys.path.insert(0, str(_SRC))
 
 log = logging.getLogger("warnetech.engine")
 
@@ -37,30 +44,44 @@ def _build_parser() -> argparse.ArgumentParser:
 
 
 async def _ask(args: argparse.Namespace) -> int:
-    from warnetech_core.config import build
-
-    gateway, _memory = build()
-    prompt = " ".join(args.prompt)
-    response = await gateway.complete(
-        args.model,
-        prompt,
-        project=args.project,
-    )
-    print(response.text)
-    return 0
-
-
-async def _run_goal(args: argparse.Namespace) -> int:
-    from warnetech_core.agi.orchestrator import AGIOrchestrator
-    from warnetech_core.agi.planning import Goal
+    from warnetech_core.agi.model_select import pick_available_model
     from warnetech_core.config import build
 
     gateway, memory = build()
-    orchestrator = AGIOrchestrator(gateway, memory, model=args.model)
-    goal = Goal(description=" ".join(args.goal))
-    result = await orchestrator.run(goal)
-    print(result.summary)
-    return 0 if result.success else 1
+    prompt = " ".join(args.prompt)
+    model = pick_available_model(gateway, args.model)
+    try:
+        response = await gateway.complete(
+            model,
+            prompt,
+            project=args.project,
+        )
+        print(response.text)
+        return 0
+    finally:
+        await memory.aclose()
+        await gateway.aclose()
+
+
+async def _run_goal(args: argparse.Namespace) -> int:
+    from warnetech_core.agi import run_goal
+    from warnetech_core.config import build
+
+    gateway, memory = build()
+    try:
+        result = await run_goal(
+            gateway,
+            memory,
+            " ".join(args.goal),
+            model=args.model,
+            project="engine",
+            workspace=".",
+        )
+        print(result.summary)
+        return 0 if result.success else 1
+    finally:
+        await memory.aclose()
+        await gateway.aclose()
 
 
 def _status() -> int:
