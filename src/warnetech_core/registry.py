@@ -134,6 +134,13 @@ _BUILTIN: tuple[ModelSpec, ...] = (
         dimensions=256,
         tags=("offline",),
     ),
+    # Deterministic local model that needs no server, no download, no API key.
+    ModelSpec(
+        alias="local.heuristic",
+        provider="heuristic",
+        provider_model="heuristic-v1",
+        tags=("offline", "local", "no-key"),
+    ),
 )
 
 # Task-level aliases. This indirection is the whole point of the registry:

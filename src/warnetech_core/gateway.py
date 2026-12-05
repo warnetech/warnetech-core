@@ -107,8 +107,9 @@ class AIGateway:
         import os
 
         from .providers.echo import EchoProvider
+        from .providers.heuristic import HeuristicProvider
 
-        providers: dict[str, Provider] = {"echo": EchoProvider()}
+        providers: dict[str, Provider] = {"echo": EchoProvider(), "heuristic": HeuristicProvider()}
 
         # Local-only mode: no hosted provider is registered, so no request can
         # leave the machine or spend tokens. Set by the constructor argument or
@@ -153,8 +154,8 @@ class AIGateway:
             from .providers.lmstudio import LMStudioProvider
 
             providers["lmstudio"] = LMStudioProvider()
-        if len(providers) == 1:
-            log.warning("no provider API keys found; only the offline `echo` provider is available")
+        if set(providers) <= {"echo", "heuristic"}:
+            log.warning("no external provider keys/hosts found; using local no-key providers only")
         return cls(providers, **kwargs)
 
     def register_provider(self, provider: Provider) -> None:

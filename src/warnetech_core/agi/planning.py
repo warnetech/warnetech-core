@@ -154,6 +154,8 @@ class Planner:
         )
 
         tasks = self._parse_tasks(response.text)
+        if not tasks:
+            tasks = self._fallback_tasks(goal, response.text)
         plan = Plan(goal=goal, tasks=tasks)
 
         if tasks:
@@ -165,16 +167,25 @@ class Planner:
 
     def _parse_tasks(self, text: str) -> list[TaskNode]:
         """Parse the LLM's JSON array into TaskNode objects."""
-        text = text.strip()
-        if text.startswith("```"):
-            lines = text.splitlines()
-            text = "\n".join(lines[1:-1] if lines[-1].strip() == "```" else lines[1:])
+        raw = text.strip()
+        if raw.startswith("```"):
+            lines = raw.splitlines()
+            raw = "\n".join(lines[1:-1] if lines[-1].strip() == "```" else lines[1:])
 
         try:
-            raw_tasks = json.loads(text)
+            raw_tasks = json.loads(raw)
         except json.JSONDecodeError:
-            log.error("failed to parse planner output as JSON: %s", text[:200])
-            return []
+            # Some models wrap JSON in prose; try to extract the first array.
+            start, end = raw.find("["), raw.rfind("]")
+            if start != -1 and end > start:
+                try:
+                    raw_tasks = json.loads(raw[start:end + 1])
+                except json.JSONDecodeError:
+                    log.warning("planner output not JSON; using fallback task")
+                    return []
+            else:
+                log.warning("planner output not JSON; using fallback task")
+                return []
 
         if not isinstance(raw_tasks, list):
             log.error("planner output is not a list: %s", type(raw_tasks))
@@ -202,3 +213,13 @@ class Planner:
             node.depends_on = [title_to_id[d] for d in deps if d in title_to_id]
 
         return nodes
+
+    def _fallback_tasks(self, goal: Goal, raw_text: str) -> list[TaskNode]:
+        """Best-effort single-task fallback when model output is not structured JSON."""
+        title = goal.description.strip() or "Complete goal"
+        # keep title compact
+        title = " ".join(title.split())[:80]
+        description = goal.description.strip()
+        if not description:
+            description = (raw_text or "").strip()[:500]
+        return [TaskNode(title=title or "Complete goal", description=description)]

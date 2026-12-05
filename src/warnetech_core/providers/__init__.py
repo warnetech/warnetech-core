@@ -5,8 +5,9 @@ from __future__ import annotations
 
 from .base import Provider
 from .echo import EchoProvider
+from .heuristic import HeuristicProvider
 
-__all__ = ["Provider", "EchoProvider", "AnthropicProvider", "OpenAIProvider", "NvidiaProvider"]
+__all__ = ["Provider", "EchoProvider", "HeuristicProvider", "AnthropicProvider", "OpenAIProvider", "NvidiaProvider"]
 
 
 def __getattr__(name: str):  # pragma: no cover - thin import shim
