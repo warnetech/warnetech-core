@@ -364,15 +364,20 @@ async def forget(
 
 @app.post("/v1/agi/run", dependencies=[Depends(require_token)])
 async def agi_run(
-    body: "AGIRunBody",
+    body: AGIRunBody,
     gateway: AIGateway = Depends(get_gateway),
     memory: MemoryService = Depends(get_memory),
 ) -> dict[str, Any]:
-    from ..agi import AGIOrchestrator, Goal
-    from .schemas import AGIRunBody as _AGIRunBody
+    from ..agi import Goal, run_goal
+
     goal = Goal(description=body.goal, context=body.context, success_criteria=body.success_criteria)
-    orchestrator = AGIOrchestrator(
-        gateway, memory, model=body.model, project=body.project, max_cycles=body.max_cycles
+    result = await run_goal(
+        gateway,
+        memory,
+        goal,
+        project=body.project,
+        model=body.model,
+        max_cycles=body.max_cycles,
+        workspace=".",
     )
-    result = await orchestrator.run(goal)
     return result.model_dump()

@@ -35,6 +35,8 @@ from .agi import (
     ToolDefinition,
     ToolRegistry,
     ToolResult,
+    build_default_tool_registry,
+    run_goal,
 )
 from .config import Settings, build
 from .errors import (
@@ -85,6 +87,8 @@ __version__ = "0.1.0"
 
 __all__ = [
     "AGIOrchestrator",
+    "build_default_tool_registry",
+    "run_goal",
     "AIGateway",
     "AllProvidersFailed",
     "BudgetExceeded",

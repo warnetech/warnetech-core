@@ -19,23 +19,22 @@ def _emit(text: str) -> None:
 
 @report_config_errors
 def handle_run(values: Mapping[str, Any]) -> int:
-    from .agi import AGIOrchestrator, Goal
+    from .agi import run_goal
 
     async def run() -> int:
         settings = Settings.from_env(project=str(values.get("project") or "default"))
         gateway = values.get("_gateway") or settings.build_gateway()
         memory = values.get("_memory") or settings.build_memory(gateway)
         try:
-            goal = Goal(description=str(values["goal"]))
-            cycles = int(str(values.get("cycles") or "8"))
-            orchestrator = AGIOrchestrator(
+            result = await run_goal(
                 gateway,
                 memory,
-                model=str(values.get("model") or "chat.default"),
+                str(values["goal"]),
                 project=str(values.get("project") or "default"),
-                max_cycles=cycles,
+                model=str(values.get("model") or "chat.default"),
+                max_cycles=int(str(values.get("cycles") or "8")),
+                workspace=".",
             )
-            result = await orchestrator.run(goal)
             _emit(result.summary)
             for t in result.plan.tasks:
                 if t.result:

@@ -18,8 +18,12 @@ from .planning import Goal, Plan, Planner, PlanStatus, TaskNode
 from .reasoning import ReasoningEngine, ReasoningStrategy, ThoughtStep
 from .reflection import Critique, CritiqueSeverity, Reflector
 from .tools import ToolCall, ToolDefinition, ToolRegistry, ToolResult
+from .toolkit import build_default_tool_registry
+from .runtime import run_goal
 
 __all__ = [
+    "build_default_tool_registry",
+    "run_goal",
     "AGIOrchestrator",
     "Critique",
     "CritiqueSeverity",
