@@ -139,19 +139,29 @@ class AGIOrchestrator:
             )
             record.reasoning = reasoning
 
-            if task.tool_hint and self.tools.get(task.tool_hint):
-                tool_call = ToolCall(
-                    tool_name=task.tool_hint,
-                    arguments={"task": task.title, "description": task.description},
-                )
-                tool_result = await self.tools.execute(tool_call)
+            tool_name = task.tool_hint if task.tool_hint and self.tools.get(task.tool_hint) else self._select_tool(task.title + " " + task.description)
+            if tool_name and self.tools.get(tool_name):
+                args = {"task": task.title, "description": task.description, "query": task.title}
+                if tool_name == "workspace_list":
+                    args = {"path": "."}
+                elif tool_name == "memory_recall":
+                    args = {"query": task.title, "limit": 5}
+                elif tool_name == "llm_complete":
+                    args = {"prompt": f"{task.title}\n\n{task.description}\n\nContext:\n{context}"}
+                tool_result = await self.tools.execute(ToolCall(tool_name=tool_name, arguments=args))
                 record.tool_results.append(tool_result)
 
             output_text = reasoning.conclusion
             if record.tool_results:
                 last_tool = record.tool_results[-1]
-                if last_tool.success and last_tool.output:
-                    output_text += f"\n\nTool output: {last_tool.output}"
+                if last_tool.success and last_tool.output is not None:
+                    out = last_tool.output
+                    if isinstance(out, (list, dict)):
+                        import json as _json
+                        out = _json.dumps(out, ensure_ascii=False)[:1500]
+                    else:
+                        out = str(out)[:1500]
+                    output_text = f"{reasoning.conclusion}\n\nTool({last_tool.tool_name}) output: {out}"
 
             reflection = await self.reflector.evaluate(
                 question=task.title,
@@ -200,6 +210,16 @@ class AGIOrchestrator:
             summary=summary,
             total_ms=total_ms,
         )
+
+    def _select_tool(self, text: str) -> str | None:
+        t = text.lower()
+        if any(k in t for k in ("find", "list", "search files", "workspace", "directory")) and self.tools.get("workspace_list"):
+            return "workspace_list"
+        if any(k in t for k in ("remember", "note", "recall", "memory")) and self.tools.get("memory_recall"):
+            return "memory_recall"
+        if any(k in t for k in ("write", "draft", "summar", "explain", "analy")) and self.tools.get("llm_complete"):
+            return "llm_complete"
+        return None
 
     def _build_summary(self, plan: Plan, cycles: list[CycleRecord], success: bool) -> str:
         completed = [t for t in plan.tasks if t.status == PlanStatus.COMPLETED]
